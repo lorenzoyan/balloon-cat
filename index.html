@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>别爆合约模拟盘</title>
-<meta name="claude:search" content="一个 60 秒一局的网页小游戏，画面像交易所的永续合约盘面。按住上半屏做多，按住下半屏做空，松手平仓，按得越久杠杆越高，从 10 倍升到 100 倍。黑底，有 K 线、盘口、成交记录和强平线。虚拟资金，随机行情。也叫合约模拟盘、爆仓游戏、K 线小游戏。">
-<meta name="description" content="按住开仓，松手平仓，按得越久杠杆越高。60 秒一局的合约手感游戏，虚拟资金，不涉及真钱。">
+<meta name="claude:search" content="一个两分钟起、赚到目标就加时的网页小游戏，画面像交易所的永续合约盘面。按住上半屏做多，按住下半屏做空，松手平仓，按得越久杠杆越高，从 10 倍升到 100 倍。黑底，有 K 线、盘口、成交记录和强平线。虚拟资金，随机行情。也叫合约模拟盘、爆仓游戏、K 线小游戏。">
+<meta name="description" content="按住开仓，松手平仓，按得越久杠杆越高。两分钟一局的合约手感游戏，赚到目标就加时，虚拟资金，不涉及真钱。">
 <link rel="canonical" href="https://lorenzoyan.github.io/balloon-cat/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="别爆：60 秒合约模拟盘">
+<meta property="og:title" content="别爆：合约模拟盘">
 <meta property="og:description" content="按住开仓，松手平仓，按得越久杠杆越高。你能扛到 100x 吗？">
 <meta property="og:url" content="https://lorenzoyan.github.io/balloon-cat/">
 <meta property="og:image" content="https://lorenzoyan.github.io/balloon-cat/og.png">
@@ -30,16 +30,20 @@ header small{font-size:13px;color:var(--dim);display:block;line-height:1.35}
 #chg{font-size:14px;margin-left:6px}
 .r{text-align:right}
 #eq,#clock{font-size:21px;font-weight:700;line-height:1.2;display:block}
-#clock{min-width:3.1em}#clock.low{color:var(--red)}
+#clock{min-width:3.1em}#clock.low{color:var(--red)}#clock.add{background:var(--ink);color:#08090a;border-radius:4px;box-shadow:5px 0 0 var(--ink),-5px 0 0 var(--ink)}
 #tag{border:1px solid var(--dim);border-radius:4px;padding:0 5px;margin-left:5px}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #tools{position:absolute;left:8px;top:8px;display:flex;gap:6px}
 #tools button{width:44px;height:44px;border-radius:8px;background:#1a1d20;display:grid;place-items:center}
 #tools svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#note{position:absolute;left:0;right:0;top:12px;text-align:center;pointer-events:none;padding:0 60px}
+#note{position:absolute;left:0;right:0;top:12px;text-align:center;pointer-events:none;padding:0 8px 0 108px}
 #note span{display:inline-block;background:#f1f3f4;color:#08090a;border-radius:6px;padding:5px 12px;font-weight:600;font-size:15px;opacity:0;transition:opacity .15s}
 #note span.on{opacity:1}
+#warn{position:absolute;left:0;right:0;top:0;height:60px;padding:0 10px 0 110px;display:flex;align-items:center;justify-content:center;background:#ffd60a;color:#08090a;font-weight:700;font-size:clamp(20px,6.6vw,30px);line-height:1;white-space:nowrap;pointer-events:none}
+#edge{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 20px #ffd60a;animation:edge .55s ease-out 2 both}
+@keyframes edge{0%{opacity:0}25%{opacity:1}55%{opacity:.9}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#edge{animation:none;opacity:.7}}
 #veil{position:absolute;inset:0;overflow:auto;display:flex;background:linear-gradient(#08090a33,#08090ae0 42%,#08090afa 80%)}
 #veil.solid{background:#08090aeb}
 #veil>div{width:100%;max-width:460px;margin:auto auto 0;padding:20px 20px 26px;display:grid;gap:14px}
@@ -51,13 +55,14 @@ header small{font-size:13px;color:var(--dim);display:block;line-height:1.35}
 .lad{display:grid;grid-template-columns:1fr 1.4fr 2fr 2.6fr;gap:4px;text-align:center;font-weight:700;font-size:15px}
 .lad span{border-radius:4px;padding:5px 0;background:#1d2124}.lad span:nth-child(2){background:#2f353a}.lad span:nth-child(3){background:#525b62}.lad span:nth-child(4){background:#dfe3e6;color:#08090a}
 .fine{font-size:14px;color:var(--dim)}
-.two{display:flex;gap:10px}.two button{flex:1;min-height:44px;border-radius:8px;background:#1d2124;font-size:15px}
+.alt{min-height:44px;border-radius:8px;background:#1d2124;font-size:15px}
 #fin{font-size:clamp(46px,15vw,72px);font-weight:700;line-height:1.05;overflow-wrap:anywhere}
 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px;border-top:1px solid var(--line);padding-top:14px}
 dt{font-size:14px;color:var(--dim)}dd{font-size:20px;font-weight:700;line-height:1.3}
 .up{color:var(--up)}.down{color:var(--down)}
 [hidden]{display:none!important}
-@media(min-width:760px){header{padding:10px 20px;gap:0 36px}#px{font-size:30px}#eq,#clock{font-size:25px}#veil>div{margin:auto}}
+@media(min-width:760px){header{padding:10px 20px;gap:0 36px}#px{font-size:30px}#eq,#clock{font-size:25px}#warn,#note{padding:0 110px}#veil>div{margin:auto}}
+@media(max-width:350px){#chg{display:none}}
 @media(max-height:560px){#veil h1{font-size:40px}#veil>div{gap:9px;padding-block:12px}.go{min-height:48px}}
 </style></head><body>
 <div id="app">
@@ -68,20 +73,22 @@ dt{font-size:14px;color:var(--dim)}dd{font-size:20px;font-weight:700;line-height
  </header>
  <div id="stage">
   <canvas id="cv" aria-label="合约盘面。按住上半屏或方向键上做多，按住下半屏或方向键下做空，松开平仓"></canvas>
+  <div id="note" role="status"><span></span></div>
+  <div id="edge" hidden></div>
+  <div id="warn" role="alert" hidden>大单异动，注意插针</div>
   <div id="tools">
    <button id="mute" aria-label="声音开关"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wav" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="mx" d="M17 9l5 6M22 9l-5 6"/></svg></button>
    <button id="pause" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
-  <div id="note" role="status"><span></span></div>
   <div id="veil"></div>
  </div>
 </div>
 <script id="core">
 // 规则、行情、音色。这一段不碰页面，可以单独拿去跑模拟。
-const SECS=60, DT=.1, FEE=.0005, BARTICKS=8, START=1000, BUST=100;
+const SECS=120, EXT=30, DT=.1, FEE=.0005, BARTICKS=8, START=1000, BUST=100;
 const LADDER=[[0,10],[.9,25],[2.2,50],[4,100]];          // 按住多少秒，升到多少倍
-const GOALS=[2000,5000,10000,50000,100000];
-const RANKS=[[BUST,'归零'],[1000,'被套'],[2000,'回本'],[5000,'小赚'],[20000,'大户'],[100000,'巨鲸'],[Infinity,'传奇']];
+const GOALS=[2000,5000,10000,50000,100000];              // 权益每破一关，加时 EXT 秒
+const RANKS=[[BUST,'归零'],[1000,'被套'],[2000,'回本'],[5000,'小赚'],[50000,'大户'],[1000000,'巨鲸'],[Infinity,'传奇']];
 let R=Math.random, emit=()=>{}, S;
 const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=R();return(u-3)/.7071};
 const newMarket=p=>({base:p,p,off:0,reg:'chop',left:2,anchor:p,next:7+R()*5,spike:null,lean:.5});
@@ -128,7 +135,8 @@ function close(){
  st.peak=Math.max(st.peak,S.bal);
  S.after=g>0?{k:'sold',side:o.side,ref:S.mkt.p,size:o.m*o.lev,m:o.m,left:3,ext:0}:null;
  emit('close',g,r,o);
- while(S.goal<GOALS.length&&S.bal>=GOALS[S.goal])emit('goal',GOALS[S.goal++]);
+ let k=0;while(S.goal<GOALS.length&&S.bal>=GOALS[S.goal]){S.goal++;k++}
+ if(k){S.t=Math.max(0,S.t)+EXT*k;emit('goal',GOALS[S.goal-1],EXT*k)}
 }
 function burst(){
  const o=S.pos;S.after={k:'liq',side:o.side,ref:liqP(),entry:avg(),left:6,ext:0};
@@ -143,7 +151,8 @@ function step(){
  if(a){a.left-=DT;const x=a.side*(p/a.ref-1);
   if(a.k==='sold'){a.ext=Math.max(a.ext,x);if(a.left<=0){if(a.ext*a.size/a.m>.4)emit('sold',a.ext,a.size*a.ext,a.side);S.after=null}}
   else{a.ext=Math.max(a.ext,-x);if(a.side*(p/a.entry-1)>=0){emit('near',a.ext);S.after=null}else if(a.left<=0)S.after=null}}
- if(S.t<=0||(!S.pos&&S.bal<BUST&&S.lock<=0)){if(S.pos)close();S.phase='end';emit('end')}
+ if(S.t<=0&&S.pos)close();                                  // 压哨平仓破关，拿到加时就继续
+ if(S.t<=0||(!S.pos&&S.bal<BUST&&S.lock<=0)){S.phase='end';emit('end')}
 }
 const rank=b=>RANKS.find(r=>b<r[0])[1];
 
@@ -164,7 +173,7 @@ function render(name,sr){const[d,f]=VOICES[name],n=d*sr|0,a=new Float32Array(n);
 </script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d'),root=document.documentElement;
-const f0=n=>Math.round(n).toLocaleString('en-US'),f1=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}),pc=x=>(x*100).toFixed(2)+'%',sg=n=>n>=0?'+':'−';
+const f0=n=>{const a=Math.abs(n);return a>=1e8?(n/1e8).toFixed(2)+'亿':a>=1e6?(n/1e4).toFixed(1)+'万':Math.round(n).toLocaleString('en-US')},f1=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}),pc=x=>(x*100).toFixed(2)+'%',sg=n=>n>=0?'+':'−';
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const keep={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 let best=+keep.get('biebao-best')||0,mute=keep.get('biebao-mute')==='1',rounds=0,since=0,UP,DN;
@@ -217,8 +226,8 @@ function start(){wake();SFX.open();newRun();S.first=!best&&!rounds;rounds++;sinc
 function screen(){
  $('tools').hidden=S.phase==='end';$('pause').hidden=S.phase!=='play';
  if(S.phase==='menu'){
-  veil(`<h1>别爆</h1><div class="how"><p>按住<b class="u">上半屏做多</b>，按住<b class="d">下半屏做空</b>。</p><p>松手就平仓，按得越久杠杆越高：</p></div><div class="lad"><span>10x</span><span>25x</span><span>50x</span><span>100x</span></div><button class="go" id="go">开盘</button><div class="two"><button id="cc"></button><button id="ts">试听声音</button></div><p class="fine">诀窍：盯住买卖盘比例，看到“大单异动”先松手。</p><p class="fine">60 秒一局，本金 1,000。${best?`最好成绩 ${f0(best)}。`:''}行情随机生成，资金是虚拟的，不涉及真钱。</p>`);
-  const cc=()=>$('cc').textContent=root.dataset.c?'红涨绿跌':'绿涨红跌';cc();$('cc').onclick=()=>{keep.set('biebao-color',root.dataset.c?'':'cn');paint();cc()};$('ts').onclick=()=>{if(mute)setMute(false);wake();SFX.win(1.1,1)}
+  veil(`<h1>别爆</h1><div class="how"><p>按住<b class="u">上半屏做多</b>，按住<b class="d">下半屏做空</b>。</p><p>松手就平仓，按得越久杠杆越高：</p></div><div class="lad"><span>10x</span><span>25x</span><span>50x</span><span>100x</span></div><button class="go" id="go">开盘</button><button class="alt" id="cc"></button><p class="fine">诀窍：盯住买卖盘比例，看到黄条“大单异动”先松手。</p><p class="fine">一局 2 分钟，本金 1,000。权益每突破一个目标就加时 ${EXT} 秒，最长 4 分半。</p><p class="fine">${best?`最好成绩 ${f0(best)}。`:''}行情随机生成，资金是虚拟的，不涉及真钱。</p>`);
+  const cc=()=>$('cc').textContent='涨跌颜色：'+(root.dataset.c?'红涨绿跌':'绿涨红跌');cc();$('cc').onclick=()=>{keep.set('biebao-color',root.dataset.c?'':'cn');paint();cc()}
  }else if(S.phase==='pause'){veil(`<h2>已暂停，仓位已平</h2><button class="go" id="go">继续</button>`,'solid');$('go').onclick=()=>{wake();S.phase='play';acc=0;screen()};return}
  else if(S.phase==='end'){
   const t=S.st,r=S.bal/START-1,nb=S.bal>best;if(nb){best=S.bal;keep.set('biebao-best',best)}
@@ -247,7 +256,7 @@ addEventListener('blur',()=>{if(held!==null)release()});document.addEventListene
 
 // 事件反馈
 let fx={},parts=[],pop=null,shownEq=START;
-function resetFx(){fx={flash:0,liq:0,shake:0,gear:0,warn:0,liqAmt:0,liqSide:1};parts=[];pop=null;shownEq=S.bal;shown=view.c=S.mkt.p;last10=11;roll=0}
+function resetFx(){fx={flash:0,liq:0,shake:0,gear:0,add:0,liqAmt:0,liqSide:1};parts=[];pop=null;shownEq=S.bal;shown=view.c=S.mkt.p;last10=11;roll=0}
 const spray=(n,x,y,cs,pw)=>{if(still.matches)n=n/4|0;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=pw*(.25+Math.random());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-pw*.6,l:1,s:2+Math.random()*4,c:cs[i%cs.length]})}};
 emit=(k,a,b,d)=>{
  if(k==='open'){SFX.open();if(S.first&&S.st.trades===1)note('别松手，杠杆还会升',1600)}
@@ -258,13 +267,15 @@ emit=(k,a,b,d)=>{
  if(k==='liq'){SFX.liq();fx.liq=1.5;fx.liqAmt=a;fx.liqSide=b.side;fx.liqLev=b.lev;fx.shake=1;pop=null;held===null||(want=0)}
  if(k==='near')note(`强平后只多走了 ${pc(a)}，价格就回到了你的开仓价`,3000);
  if(k==='sold')note(`平仓后又${d>0?'涨':'跌'}了 ${pc(a)}，少赚 ${f0(b)}`,2600);
- if(k==='warn'){fx.warn=1.3;SFX.alert()}
- if(k==='goal')setTimeout(()=>{SFX.goal();note(`权益突破 ${f0(a)}`,2400);fx.flash=1;fx.fc='#ffffff'},420);
+ if(k==='warn')SFX.alert();
+ if(k==='goal')setTimeout(()=>{SFX.goal();note(`权益突破 ${f0(a)}，加时 ${b} 秒`,2600);fx.add=1.8;fx.flash=1;fx.fc='#ffffff'},420);
  if(k==='end'){held=null;const bust=S.bal<BUST;setTimeout(()=>{if(S.phase==='end'){SFX.end(S.bal>=START);screen()}},bust?700:900)}
 };
 function hud(){
  const p=shown,ch=S.mkt.p/S.p0-1,e=$('px');e.textContent=f1(p);e.style.color=$('chg').style.color=col(ch);$('chg').textContent=sg(ch)+pc(Math.abs(ch));
- $('eq').textContent=f0(shownEq);const live=S.phase==='play'||S.phase==='pause';$('clock').textContent=(live||S.phase==='end'?Math.max(0,S.t):SECS).toFixed(1);$('clock').className=live&&S.t<10?'low':'';
+ $('eq').textContent=f0(shownEq);const live=S.phase==='play'||S.phase==='pause';const t=live||S.phase==='end'?Math.max(0,S.t):SECS,u=Math.ceil(t);
+ $('clock').textContent=t<10?t.toFixed(1):(u/60|0)+':'+String(u%60).padStart(2,'0');$('clock').className=fx.add>0?'add':live&&t<10?'low':'';
+ $('warn').hidden=$('edge').hidden=!(S.phase==='play'&&S.mkt.spike);
 }
 
 // 盘面
@@ -325,12 +336,13 @@ function draw(dt){
  if(book)depth();
  // 空仓时的操作区提示
  if(live&&!o&&fx.liq<=0){const a=S.lock>0?.3:1;for(const s of[1,-1]){const y=s>0?0:H/2,g=c.createLinearGradient(0,s>0?0:H,0,H/2);g.addColorStop(0,col(s)+'38');g.addColorStop(1,col(s)+'00');c.globalAlpha=a;c.fillStyle=g;c.fillRect(0,y,cw,H/2);if(!pop||s<0)tx((s>0?'▲ 按住做多':'▼ 按住做空'),pw/2,s>0?Math.max(84,ch*.2):ch*.86,24,col(s),'center',700,'#08090a');c.globalAlpha=1}}
- if(fx.warn>0){fx.warn-=dt;if(live){const y=o?.side>0?ch*.36:ch*.34;tx('大单异动，注意插针',pw/2,y,17,'#fff','center',700,'#08090a')}}
+ if(fx.add>0)fx.add-=dt;
+ if(live&&S.goal<GOALS.length)tx(`破 ${f0(GOALS[S.goal])} 加时 ${EXT} 秒`,pw-8,24,14,'#c3c9cd','right',600,'#08090a');
  // 大数字放在手指的另一半
- if(o){const r=roe(),z=Math.min(104,pw*.235)*(1+.16*fx.gear),y=o.side>0?ch*.74:ch*.27,cl=col(r),g=gain();fx.gear=Math.max(0,fx.gear-dt*3.5);
+ if(o){const r=roe(),z=Math.min(104,pw*.235)*(1+.16*fx.gear),y=o.side>0?ch*.74:Math.max(ch*.27,z*.92+84),cl=col(r),g=gain();fx.gear=Math.max(0,fx.gear-dt*3.5);
   tx(`${o.side>0?'多':'空'} ${o.lev}x${mult()>1?`　连胜加成 +${Math.round(mult()*100-100)}%`:''}`,pw/2,y-z*.92,18,'#f1f3f4','center',700,'#08090a');
   const rs=`${sg(r)}${Math.abs(r)>=10?f0(Math.abs(r*100)):Math.abs(r*100).toFixed(1)}%`;c.font=`700 ${z}px ${FONT}`;tx(rs,pw/2,y,z*Math.min(1,(pw-20)/c.measureText(rs).width),cl,'center',700,'#08090a');
-  tx(`${sg(g)}${f1(Math.abs(g))} USDT`,pw/2,y+z*.42,Math.max(19,z*.27),cl,'center',700,'#08090a');
+  tx(`${sg(g)}${Math.abs(g)>=1e6?f0(Math.abs(g)):f1(Math.abs(g))} USDT`,pw/2,y+z*.42,Math.max(19,z*.27),cl,'center',700,'#08090a');
   const left=Math.abs(lq/p-1);tx(`距强平 ${pc(left)}`,pw/2,y+z*.42+25,15,danger()>.5?'#ff8b98':'#c3c9cd','center',600,'#08090a');
   // 手指周围的升档圆环
   const nx=LADDER[o.step+1],pv=LADDER[o.step][0],f=nx?Math.min(1,(o.age-pv)/(nx[0]-pv)):1,R0=W<760?62:46;c.lineWidth=7;c.strokeStyle='#ffffff2e';c.beginPath();c.arc(ring.x,ring.y,R0,0,7);c.stroke();c.strokeStyle=nx?'#fff':cl;c.beginPath();c.arc(ring.x,ring.y,R0,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke();
@@ -354,7 +366,8 @@ function frame(now){
   acc+=dt*rate;while(acc>=DT&&S.phase==='play'){acc-=DT;step()}
   if(S.pos){const r=roe();if((roll-=dt)<0&&r>.04){SFX.roll(r);roll=Math.max(.055,.24-r*.11)}if((rat-=dt)<0&&danger()>.4){SFX.rattle(danger());rat=.3-danger()*.25}}
   if(S.phase==='play'&&S.t<=10&&Math.ceil(S.t)<last10){last10=Math.ceil(S.t);SFX.tick()}
- }else if(S.phase==='menu'){acc+=dt;while(acc>=DT){acc-=DT;stepMarket(S.mkt);addBar();S.clock+=DT}fx.warn=0}
+  if(S.t>10)last10=11;
+ }else if(S.phase==='menu'){acc+=dt;while(acc>=DT){acc-=DT;stepMarket(S.mkt);addBar();S.clock+=DT}}
  if((bookT-=dt)<0&&S.phase!=='pause'&&S.phase!=='end'){bookT=.11;feed()}
  draw(dt);hud();requestAnimationFrame(frame);
 }
