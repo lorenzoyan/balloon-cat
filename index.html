@@ -53,7 +53,7 @@ header small{font-size:13px;color:var(--dim);display:block;line-height:1.35}
 .go:active{background:#c9ced2}
 .how{display:grid;gap:7px;font-size:17px}.how b{font-weight:700}.how .u{color:var(--up)}.how .d{color:var(--down)}
 .lad{display:grid;grid-template-columns:1fr 1.4fr 2fr 2.6fr;gap:4px;text-align:center;font-weight:700;font-size:15px}
-.lad span{border-radius:4px;padding:5px 0;background:#1d2124}.lad span:nth-child(2){background:#2f353a}.lad span:nth-child(3){background:#525b62}.lad span:nth-child(4){background:#dfe3e6;color:#08090a}
+.lad span{border-radius:4px;padding:5px 0;background:#dfe3e6;color:#08090a}.lad span:nth-child(2){background:#3d9bff}.lad span:nth-child(3){background:#a970ff}.lad span:nth-child(4){background:#ff8a1f}
 .fine{font-size:14px;color:var(--dim)}
 .alt{min-height:44px;border-radius:8px;background:#1d2124;font-size:15px}
 #fin{font-size:clamp(46px,15vw,72px);font-weight:700;line-height:1.05;overflow-wrap:anywhere}
@@ -256,11 +256,11 @@ addEventListener('blur',()=>{if(held!==null)release()});document.addEventListene
 
 // 事件反馈
 let fx={},parts=[],pop=null,shownEq=START;
-function resetFx(){fx={flash:0,liq:0,shake:0,gear:0,add:0,liqAmt:0,liqSide:1};parts=[];pop=null;shownEq=S.bal;shown=view.c=S.mkt.p;last10=11;roll=0}
+function resetFx(){fx={flash:0,liq:0,shake:0,gear:0,slam:0,add:0,liqAmt:0,liqSide:1};parts=[];pop=null;shownEq=S.bal;shown=view.c=S.mkt.p;last10=11;roll=0}
 const spray=(n,x,y,cs,pw)=>{if(still.matches)n=n/4|0;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=pw*(.25+Math.random());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-pw*.6,l:1,s:2+Math.random()*4,c:cs[i%cs.length]})}};
 emit=(k,a,b,d)=>{
  if(k==='open'){SFX.open();if(S.first&&S.st.trades===1)note('别松手，杠杆还会升',1600)}
- if(k==='gear'){SFX.gear(a);fx.gear=1;if(a>1)fx.shake=.25*a}
+ if(k==='gear'){SFX.gear(a);fx.gear=fx.slam=1;fx.flash=.5+a*.2;fx.fc=TIER[a];if(a>1)fx.shake=.25*a}
  if(k==='close'){
   if(a>0){SFX.win(b,S.streak);pop={t:0,d:b>=1?2.2:b>=.3?1.6:1.1,g:a,r:b,s:S.streak};fx.flash=Math.min(1,.25+b*.5);fx.fc=UP;spray(14+Math.min(120,b*80),view.cw/2,H/2,[UP,'#fff','#f1f3f4'],180+Math.min(420,b*260));if(b>=.5)fx.shake=.5}
   else{SFX.loss();pop={t:0,d:1,g:a,r:b,s:0}}}
@@ -279,6 +279,7 @@ function hud(){
 }
 
 // 盘面
+const TIER=['#dfe3e6','#3d9bff','#a970ff','#ff8a1f'];          // 每档一个颜色，避开涨跌的红绿和警告的黄
 let W=0,H=0,shown=0,clk=0,book=null,bookT=0,tape=[];const view={c:0,h:.011,cw:0,ch:0,wide:false,bh:0};
 const AX=66,FONT='"IBM Plex Sans","PingFang SC","Noto Sans SC",sans-serif';
 const ro=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);view.wide=W>=760;view.bh=view.wide?0:Math.min(126,H*.21);view.cw=W-(view.wide?256:0);view.ch=H-view.bh});
@@ -301,6 +302,17 @@ function depth(){
  }else{const y=view.ch,n=Math.floor((view.bh-34)/19),w=W/2;box(0,y,W,view.bh,'#0d0f11');box(0,y,W,1,'#23272b');ratio(8,y+7,W-16);for(let i=0;i<n;i++){row(4,y+34+i*19,w-6,...book.b[i],mx,UP,true);row(w+2,y+34+i*19,w-6,...book.a[i],mx,DN)}}
 }
 function axisTag(y,s,bg,fg){c.fillStyle=bg;c.fillRect(view.cw-AX,y-10,AX,20);tx(s,view.cw-AX+5,y+5,13,fg,'left',700)}
+// 四档杠杆条：放在收益数字正上方。走过的变暗，当前档最亮最高，下一档边走边填满
+function ladder(o,pw,b){
+ const w=Math.min(pw-20,380),x0=pw/2-w/2,sw=W<350?34:44,u=(w-sw-16)/6,ws=[1.1,1.3,1.6,2].map(k=>k*u),f=Math.min(1,LADDER[o.step+1]?(o.age-LADDER[o.step][0])/(LADDER[o.step+1][0]-LADDER[o.step][0]):0);
+ const cell=(x,y,w,h,f)=>{c.fillStyle=f;c.beginPath();c.roundRect?c.roundRect(x,y,w,h,5):c.rect(x,y,w,h);c.fill()};
+ cell(x0,b-30,sw,26,col(o.side));tx(o.side>0?'多':'空',x0+sw/2,b-11,17,'#08090a','center',700);
+ let x=x0+sw+4;LADDER.forEach(([,l],i)=>{const on=i===o.step,g=on?4+4*fx.gear:0;
+  cell(x,b-30-g,ws[i],26+g*2,on?TIER[i]:'#1d2124');
+  if(i<o.step){c.globalAlpha=.4;cell(x,b-30,ws[i],26,TIER[i]);c.globalAlpha=1}
+  if(i===o.step+1){c.globalAlpha=.6;cell(x,b-30,Math.max(5,ws[i]*f),26,TIER[i]);c.globalAlpha=1}
+  tx(l+'x',x+ws[i]/2,b-(on?9:11),on?Math.min(22,ws[i]/2):Math.min(15,ws[i]/2),on?'#08090a':i<o.step?'#c3c9cd':'#e6eaed','center',700);x+=ws[i]+4});
+}
 function hline(y,cl,dash){c.strokeStyle=cl;c.lineWidth=1.5;c.setLineDash(dash||[]);c.beginPath();c.moveTo(0,y);c.lineTo(view.cw-AX,y);c.stroke();c.setLineDash([])}
 function draw(dt){
  if(!W||!S)return;clk+=dt;const k=r=>1-Math.exp(-dt*r),o=S.pos,p=S.mkt.p,calm=still.matches,{cw,ch}=view,pw=cw-AX;
@@ -327,7 +339,7 @@ function draw(dt){
  if(o){const ly=Y(lq),ey=Y(avg()),r=roe(),dg=danger();
   c.save();c.beginPath();c.rect(0,0,pw,ch);c.clip();const y0=o.side>0?ly:-5,y1=o.side>0?ch+5:ly;if(y1>y0){c.globalAlpha=.2+.25*dg;box(0,y0,pw,y1-y0,DN===UP?DN:'#ff4a5f');c.globalAlpha=.5;c.strokeStyle='#ff4a5f';c.lineWidth=1;c.beginPath();for(let x=-ch+((clk*30)%18);x<pw;x+=18){c.moveTo(x,y1);c.lineTo(x+(y1-y0),y0)}c.stroke();c.globalAlpha=1}
   c.restore();
-  if(ly>0&&ly<ch){hline(ly,'#ff4a5f');axisTag(ly,f1(lq),'#ff4a5f','#fff');tx('强平价',8,ly+(o.side>0?19:-8),14,'#fff','left',700,'#08090a')}
+  if(ly>0&&ly<ch){hline(ly,'#ff4a5f');axisTag(ly,f1(lq),'#ff4a5f','#fff');tx('强平价',o.side<0&&ly<76?110:8,ly+(o.side>0?19:-8),14,'#fff','left',700,'#08090a')}
   if(ey>0&&ey<ch){hline(ey,'#f1f3f4',[5,4]);axisTag(ey,f1(avg()),'#3a4147','#fff')}
   if(dg>.45){const a=(dg-.45)*.9*(calm?1:.75+.25*Math.sin(clk*16));const g=c.createRadialGradient(cw/2,H/2,Math.min(W,H)*.3,cw/2,H/2,Math.max(W,H)*.65);g.addColorStop(0,'rgba(255,40,60,0)');g.addColorStop(1,`rgba(255,40,60,${Math.min(.6,a)})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
  }
@@ -337,18 +349,20 @@ function draw(dt){
  // 空仓时的操作区提示
  if(live&&!o&&fx.liq<=0){const a=S.lock>0?.3:1;for(const s of[1,-1]){const y=s>0?0:H/2,g=c.createLinearGradient(0,s>0?0:H,0,H/2);g.addColorStop(0,col(s)+'38');g.addColorStop(1,col(s)+'00');c.globalAlpha=a;c.fillStyle=g;c.fillRect(0,y,cw,H/2);if(!pop||s<0)tx((s>0?'▲ 按住做多':'▼ 按住做空'),pw/2,s>0?Math.max(84,ch*.2):ch*.86,24,col(s),'center',700,'#08090a');c.globalAlpha=1}}
  if(fx.add>0)fx.add-=dt;
- if(live&&S.goal<GOALS.length)tx(`破 ${f0(GOALS[S.goal])} 加时 ${EXT} 秒`,pw-8,24,14,'#c3c9cd','right',600,'#08090a');
+ if(live&&S.goal<GOALS.length&&!(o&&ring.x>=190&&ring.y-(W<760?74:58)<56))tx(`破 ${f0(GOALS[S.goal])} 加时 ${EXT} 秒`,pw-8,24,14,'#c3c9cd','right',600,'#08090a');
  // 大数字放在手指的另一半
- if(o){const r=roe(),z=Math.min(104,pw*.235)*(1+.16*fx.gear),y=o.side>0?ch*.74:Math.max(ch*.27,z*.92+84),cl=col(r),g=gain();fx.gear=Math.max(0,fx.gear-dt*3.5);
-  tx(`${o.side>0?'多':'空'} ${o.lev}x${mult()>1?`　连胜加成 +${Math.round(mult()*100-100)}%`:''}`,pw/2,y-z*.92,18,'#f1f3f4','center',700,'#08090a');
+ if(o){const r=roe(),z=Math.min(104,pw*.235)*(1+.16*fx.gear),y=o.side>0?ch*.74:Math.max(ch*.27,z*.86+102),cl=col(r),g=gain();fx.gear=Math.max(0,fx.gear-dt*3.5);
+ladder(o,pw,y-z*.86);
   const rs=`${sg(r)}${Math.abs(r)>=10?f0(Math.abs(r*100)):Math.abs(r*100).toFixed(1)}%`;c.font=`700 ${z}px ${FONT}`;tx(rs,pw/2,y,z*Math.min(1,(pw-20)/c.measureText(rs).width),cl,'center',700,'#08090a');
   tx(`${sg(g)}${Math.abs(g)>=1e6?f0(Math.abs(g)):f1(Math.abs(g))} USDT`,pw/2,y+z*.42,Math.max(19,z*.27),cl,'center',700,'#08090a');
-  const left=Math.abs(lq/p-1);tx(`距强平 ${pc(left)}`,pw/2,y+z*.42+25,15,danger()>.5?'#ff8b98':'#c3c9cd','center',600,'#08090a');
+  const left=Math.abs(lq/p-1);tx(`距强平 ${pc(left)}${mult()>1?`　连胜加成 +${Math.round(mult()*100-100)}%`:''}`,pw/2,y+z*.42+25,15,danger()>.5?'#ff8b98':'#c3c9cd','center',600,'#08090a');
   // 手指周围的升档圆环
-  const nx=LADDER[o.step+1],pv=LADDER[o.step][0],f=nx?Math.min(1,(o.age-pv)/(nx[0]-pv)):1,R0=W<760?62:46;c.lineWidth=7;c.strokeStyle='#ffffff2e';c.beginPath();c.arc(ring.x,ring.y,R0,0,7);c.stroke();c.strokeStyle=nx?'#fff':cl;c.beginPath();c.arc(ring.x,ring.y,R0,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke();
-  const by=ring.y-R0-12;tx(nx?`${o.lev}x → ${nx[1]}x`:'100x 松手平仓',Math.max(66,Math.min(cw-66,ring.x)),by<20?ring.y+R0+24:by,16,'#fff','center',700,'#08090a');
+  const nx=LADDER[o.step+1],pv=LADDER[o.step][0],f=nx?Math.min(1,(o.age-pv)/(nx[0]-pv)):1,R0=W<760?62:46;c.lineWidth=9;c.strokeStyle='#ffffff2e';c.beginPath();c.arc(ring.x,ring.y,R0,0,7);c.stroke();c.strokeStyle=TIER[nx?o.step+1:3];c.beginPath();c.arc(ring.x,ring.y,R0,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke();
+  const by=ring.y-R0-12,low=by<56&&ring.x<190,lx=62;if(!low||ring.y+R0+34<y-z*.86-38)tx(nx?`${Math.max(0,nx[0]-o.age).toFixed(1)} 秒后 ${nx[1]}x`:'100x 松手平仓',Math.max(lx,Math.min(pw-lx,ring.x)),low?ring.y+R0+26:Math.max(24,by),18,TIER[nx?o.step+1:3],'center',700,'#08090a');
  }
  if(fx.flash>0){fx.flash-=dt*2.2;const g=c.createRadialGradient(cw/2,H/2,20,cw/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,fx.fc+'00');g.addColorStop(1,fx.fc);c.globalAlpha=Math.max(0,Math.min(.5,fx.flash*(calm?.25:.5)));c.fillStyle=g;c.fillRect(0,0,W,H);c.globalAlpha=1}
+ // 升档瞬间：倍数砸到屏幕中间，半秒后散掉
+ if(fx.slam>0){fx.slam-=dt*1.6;if(o&&fx.slam>0){const u=1-fx.slam,z=pw*.4*(calm?1:1+.8*Math.max(0,1-u*7));c.globalAlpha=Math.min(1,fx.slam*2.5);tx(o.lev+'x',pw/2,ch*.5+pw*.14,Math.min(z,190),TIER[o.step],'center',700,'#08090a');c.globalAlpha=1}}
  // 平仓结算数字
  if(pop){pop.t+=dt;const u=pop.t/pop.d;if(u>=1||o)pop=null;else{const win=pop.g>0,e=1-(1-Math.min(1,pop.t/(pop.d*.5)))**3,z=Math.min(120,pw*(win?.2:.15))*(win?1+Math.min(.35,pop.r*.16)+.25*Math.max(0,1-pop.t*6):1);c.globalAlpha=Math.min(1,(1-u)*4);const s=sg(pop.g)+f0(Math.abs(pop.g)*e);c.font=`700 ${z}px ${FONT}`;const fit=Math.min(1,(pw-24)/c.measureText(s).width);
   if(win&&pop.r>=.5)tx(pop.r>=2?'爆赚':pop.r>=1?'翻倍':'大赚',pw/2,H*.5-z*1.02,30,'#fff','center',700,'#08090a');
