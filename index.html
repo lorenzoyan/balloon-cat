@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>别爆合约模拟盘</title>
-<meta name="claude:search" content="一个两分钟起、赚到目标就加时的网页小游戏，画面像交易所的永续合约盘面。按住上半屏做多，按住下半屏做空，松手平仓，按得越久杠杆越高，从 10 倍升到 100 倍。黑底，有 K 线、盘口、成交记录和强平线。虚拟资金，随机行情。也叫合约模拟盘、爆仓游戏、K 线小游戏。">
+<meta name="claude:search" content="一个两分钟起、赚到目标就加时的网页小游戏，画面像交易所的永续合约盘面。按住上半屏做多，按住下半屏做空，松手平仓，按得越久杠杆越高，从 10 倍升到 100 倍。分半仓和全仓两种模式，全仓爆一次就出局。黑底，有 K 线、盘口、成交记录和强平线。虚拟资金，随机行情。也叫合约模拟盘、爆仓游戏、K 线小游戏。">
 <meta name="description" content="按住开仓，松手平仓，按得越久杠杆越高。两分钟一局的合约手感游戏，赚到目标就加时，虚拟资金，不涉及真钱。">
 <link rel="canonical" href="https://lorenzoyan.github.io/balloon-cat/">
 <meta property="og:type" content="website">
@@ -25,16 +25,18 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 h1,h2,p,dl,dd{margin:0}
 #app{height:100%;display:flex;flex-direction:column}
 header{display:grid;grid-template-columns:1fr auto auto;gap:0 18px;align-items:center;padding:8px 14px;background:var(--pane);border-bottom:1px solid var(--line)}
-header small{font-size:13px;color:var(--dim);display:block;line-height:1.35}
+header small{white-space:nowrap;font-size:13px;color:var(--dim);display:block;line-height:1.35}
+#pr{display:flex;flex-wrap:wrap;align-items:baseline;height:29px;overflow:hidden}         /* 放不下时涨跌幅换到第二行并被裁掉，不挤价格 */
 #px{font-size:25px;font-weight:700;line-height:1.15}
 #chg{font-size:14px;margin-left:6px}
 .r{text-align:right}
 #eq,#clock{font-size:21px;font-weight:700;line-height:1.2;display:block}
 #clock{min-width:3.1em}#clock.low{color:var(--red)}#clock.add{background:var(--ink);color:#08090a;border-radius:4px;box-shadow:5px 0 0 var(--ink),-5px 0 0 var(--ink)}
-#tag{border:1px solid var(--dim);border-radius:4px;padding:0 5px;margin-left:5px}
+#tag,#mt{border:1px solid var(--dim);border-radius:4px;padding:0 5px;margin-left:5px}
+#mt.full{background:var(--ink);border-color:var(--ink);color:#08090a;font-weight:700}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-#tools{position:absolute;left:8px;top:8px;display:flex;gap:6px}
+#tools{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:1}#tools.menu{left:auto;right:8px}
 #tools button{width:44px;height:44px;border-radius:8px;background:#1a1d20;display:grid;place-items:center}
 #tools svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #note{position:absolute;left:0;right:0;top:12px;text-align:center;pointer-events:none;padding:0 8px 0 108px}
@@ -55,20 +57,25 @@ header small{font-size:13px;color:var(--dim);display:block;line-height:1.35}
 .lad{display:grid;grid-template-columns:1fr 1.4fr 2fr 2.6fr;gap:4px;text-align:center;font-weight:700;font-size:15px}
 .lad span{border-radius:4px;padding:5px 0;background:#dfe3e6;color:#08090a}.lad span:nth-child(2){background:#3d9bff}.lad span:nth-child(3){background:#a970ff}.lad span:nth-child(4){background:#ff8a1f}
 .fine{font-size:14px;color:var(--dim)}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:#1d2124}
+.mode button{min-height:44px;padding:0;white-space:nowrap;border-radius:7px;background:none;color:#b4bbc1;font-size:17px;font-weight:700}
+.mode small{font-size:13px;font-weight:500;margin-left:7px}
+.mode button[aria-pressed=true]{background:#4a5259;color:#fff}
+.mode+p{font-size:15px;margin-top:-6px}
 .alt{min-height:44px;border-radius:8px;background:#1d2124;font-size:15px}
 #fin{font-size:clamp(46px,15vw,72px);font-weight:700;line-height:1.05;overflow-wrap:anywhere}
 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px;border-top:1px solid var(--line);padding-top:14px}
 dt{font-size:14px;color:var(--dim)}dd{font-size:20px;font-weight:700;line-height:1.3}
 .up{color:var(--up)}.down{color:var(--down)}
 [hidden]{display:none!important}
-@media(min-width:760px){header{padding:10px 20px;gap:0 36px}#px{font-size:30px}#eq,#clock{font-size:25px}#warn,#note{padding:0 110px}#veil>div{margin:auto}}
-@media(max-width:350px){#chg{display:none}}
+@media(min-width:760px){header{padding:10px 20px;gap:0 36px}#pr{height:35px}#px{font-size:30px}#eq,#clock{font-size:25px}#warn,#note{padding:0 110px}#veil>div{margin:auto}}
+@media(max-width:350px){header{gap:0 9px;padding-inline:12px}}
 @media(max-height:560px){#veil h1{font-size:40px}#veil>div{gap:9px;padding-block:12px}.go{min-height:48px}}
 </style></head><body>
 <div id="app">
  <header>
-  <div><small>BTCUSDT 永续<span id="tag">模拟</span></small><span id="px"></span><span id="chg"></span></div>
-  <div class="r"><small>权益</small><span id="eq"></span></div>
+  <div><small>BTCUSDT 永续<span id="tag">模拟</span></small><div id="pr"><span id="px"></span><span id="chg"></span></div></div>
+  <div class="r"><small>权益<span id="mt"></span></small><span id="eq"></span></div>
   <div class="r"><small>本局剩余</small><span id="clock"></span></div>
  </header>
  <div id="stage">
@@ -87,7 +94,7 @@ dt{font-size:14px;color:var(--dim)}dd{font-size:20px;font-weight:700;line-height
 // 规则、行情、音色。这一段不碰页面，可以单独拿去跑模拟。
 const SECS=120, EXT=30, DT=.1, FEE=.0005, BARTICKS=8, START=1000, BUST=100;
 const LADDER=[[0,10],[.9,25],[2.2,50],[4,100]];          // 按住多少秒，升到多少倍
-const GOALS=[2000,5000,10000,50000,100000];              // 权益每破一关，加时 EXT 秒
+const GOALS=[2000,5000,10000,50000,100000], GOALS_FULL=[2000,10000,50000,200000,1000000];  // 权益每破一关，加时 EXT 秒；全仓赚得快，关口也更高
 const RANKS=[[BUST,'归零'],[1000,'被套'],[2000,'回本'],[5000,'小赚'],[50000,'大户'],[1000000,'巨鲸'],[Infinity,'传奇']];
 let R=Math.random, emit=()=>{}, S;
 const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=R();return(u-3)/.7071};
@@ -107,8 +114,9 @@ function stepMarket(m,hot){
  }else if((m.next-=DT)<=0){m.spike={t:-1.3,mag:(R()<.5?-1:1)*(.009+R()*.011)};emit('warn')}
  m.p=m.base*Math.exp(m.off);
 }
-function newRun(p){
- S={phase:'play',bal:START,t:SECS,clock:0,pos:null,streak:0,goal:0,lock:0,after:null,n:0,bars:[],p0:0,mkt:newMarket(p||62000+R()*30000),
+// full：全仓，每单押上全部权益，爆一次就出局；否则半仓，爆仓还剩一半
+function newRun(p,full){
+ S={phase:'play',full:!!full,goals:full?GOALS_FULL:GOALS,bal:START,t:SECS,clock:0,pos:null,streak:0,goal:0,lock:0,after:null,n:0,bars:[],p0:0,mkt:newMarket(p||62000+R()*30000),
   st:{trades:0,wins:0,liqs:0,fees:0,best:0,bestR:0,streak:0,lev:0,peak:START}};
  for(let i=0;i<640;i++){stepMarket(S.mkt);addBar()}
  S.mkt.spike=null;S.mkt.off=0;S.mkt.base=S.mkt.p;S.mkt.next=6+R()*4;S.p0=S.mkt.p;
@@ -127,7 +135,7 @@ const equity=()=>S.bal+(S.pos?S.pos.m+gain():0);
 function addTo(lev){const o=S.pos,n=o.m*(lev-o.lev);o.qty+=n/S.mkt.p;o.cost+=n;o.fee+=n*FEE;o.lev=lev;S.st.fees+=n*FEE;S.st.lev=Math.max(S.st.lev,lev)}
 function open(side){
  if(S.phase!=='play'||S.pos||S.lock>0)return false;
- const m=S.bal*.5;S.bal-=m;S.pos={side,m,lev:0,step:0,qty:0,cost:0,fee:0,age:0,slow:0};addTo(LADDER[0][1]);S.st.trades++;S.after=null;emit('open',side);return true;
+ const m=S.full?S.bal:S.bal*.5;S.bal-=m;S.pos={side,m,lev:0,step:0,qty:0,cost:0,fee:0,age:0,slow:0};addTo(LADDER[0][1]);S.st.trades++;S.after=null;emit('open',side);return true;
 }
 function close(){
  if(!S.pos)return;const o=S.pos,g=gain(),r=roe(),st=S.st;S.bal+=o.m+g;S.pos=null;
@@ -135,8 +143,8 @@ function close(){
  st.peak=Math.max(st.peak,S.bal);
  S.after=g>0?{k:'sold',side:o.side,ref:S.mkt.p,size:o.m*o.lev,m:o.m,left:3,ext:0}:null;
  emit('close',g,r,o);
- let k=0;while(S.goal<GOALS.length&&S.bal>=GOALS[S.goal]){S.goal++;k++}
- if(k){S.t=Math.max(0,S.t)+EXT*k;emit('goal',GOALS[S.goal-1],EXT*k)}
+ let k=0;while(S.goal<S.goals.length&&S.bal>=S.goals[S.goal]){S.goal++;k++}
+ if(k){S.t=Math.max(0,S.t)+EXT*k;emit('goal',S.goals[S.goal-1],EXT*k)}
 }
 function burst(){
  const o=S.pos;S.after={k:'liq',side:o.side,ref:liqP(),entry:avg(),left:6,ext:0};
@@ -176,7 +184,10 @@ const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d'),root=docu
 const f0=n=>{const a=Math.abs(n);return a>=1e8?(n/1e8).toFixed(2)+'亿':a>=1e6?(n/1e4).toFixed(1)+'万':Math.round(n).toLocaleString('en-US')},f1=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}),pc=x=>(x*100).toFixed(2)+'%',sg=n=>n>=0?'+':'−';
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const keep={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-let best=+keep.get('biebao-best')||0,mute=keep.get('biebao-mute')==='1',rounds=0,since=0,UP,DN;
+let full=keep.get('biebao-mode')==='full',mute=keep.get('biebao-mute')==='1',rounds=0,since=0,UP,DN;
+const bests=[+keep.get('biebao-best')||0,+keep.get('biebao-best-full')||0];                 // 半仓、全仓各记各的
+const MODE=['每单押一半权益，爆仓还剩一半，低于 100 出局。','每单押上全部权益，赚亏翻倍，爆仓一次就出局。'],setMode=v=>{full=!!v;keep.set('biebao-mode',full?'full':'')};
+const dur=t=>{const u=Math.max(1,Math.round(t));return(u>=60?(u/60|0)+' 分 ':'')+u%60+' 秒'};
 function paint(){root.dataset.c=keep.get('biebao-color')==='cn'?'cn':'';const g=getComputedStyle(root);const G=g.getPropertyValue('--green').trim(),K=g.getPropertyValue('--red').trim();[UP,DN]=root.dataset.c?[K,G]:[G,K]}
 paint();const col=s=>s>=0?UP:DN;
 
@@ -222,17 +233,18 @@ const SFX={
 // 提示与菜单
 let noteT=0;const note=(s,ms=2000)=>{const e=$('note').firstElementChild;e.textContent=s;e.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>e.classList.remove('on'),ms)};
 const veil=(html,cls='')=>{$('veil').hidden=!html;$('veil').className=cls;$('veil').innerHTML=html?`<div>${html}</div>`:''};
-function start(){wake();SFX.open();newRun();S.first=!best&&!rounds;rounds++;since||=Date.now();resetFx();screen();$('note').firstElementChild.classList.remove('on');hud()}
+function start(){wake();SFX.open();newRun(0,full);S.first=!bests[0]&&!bests[1]&&!rounds;rounds++;since||=Date.now();resetFx();screen();$('note').firstElementChild.classList.remove('on');hud()}
 function screen(){
- $('tools').hidden=S.phase==='end';$('pause').hidden=S.phase!=='play';
+ $('tools').hidden=S.phase==='end';$('tools').className=S.phase==='menu'?'menu':'';$('pause').hidden=S.phase!=='play';
  if(S.phase==='menu'){
-  veil(`<h1>别爆</h1><div class="how"><p>按住<b class="u">上半屏做多</b>，按住<b class="d">下半屏做空</b>。</p><p>松手就平仓，按得越久杠杆越高：</p></div><div class="lad"><span>10x</span><span>25x</span><span>50x</span><span>100x</span></div><button class="go" id="go">开盘</button><button class="alt" id="cc"></button><p class="fine">诀窍：盯住买卖盘比例，看到黄条“大单异动”先松手。</p><p class="fine">一局 2 分钟，本金 1,000。权益每突破一个目标就加时 ${EXT} 秒，最长 4 分半。</p><p class="fine">${best?`最好成绩 ${f0(best)}。`:''}行情随机生成，资金是虚拟的，不涉及真钱。</p>`);
+  veil(`<h1>别爆</h1><div class="how"><p>按住<b class="u">上半屏做多</b>，按住<b class="d">下半屏做空</b>。</p><p>松手就平仓，按得越久杠杆越高：</p></div><div class="lad"><span>10x</span><span>25x</span><span>50x</span><span>100x</span></div><div class="mode">${['半仓','全仓'].map((n,i)=>`<button id="m${i}">${n}${bests[i]?`<small>最好 ${f0(bests[i])}</small>`:''}</button>`).join('')}</div><p id="md"></p><button class="go" id="go">开盘</button><button class="alt" id="cc"></button><p class="fine">诀窍：盯住买卖盘比例，看到黄条“大单异动”先松手。</p><p class="fine">一局 2 分钟，权益每破一个目标加时 ${EXT} 秒。</p><p class="fine">行情随机生成，资金是虚拟的，不涉及真钱。</p>`);
+  const md=()=>{for(const i of[0,1])$('m'+i).setAttribute('aria-pressed',+full===i);$('md').textContent=MODE[+full]};md();for(const i of[0,1])$('m'+i).onclick=()=>{setMode(i);md()};
   const cc=()=>$('cc').textContent='涨跌颜色：'+(root.dataset.c?'红涨绿跌':'绿涨红跌');cc();$('cc').onclick=()=>{keep.set('biebao-color',root.dataset.c?'':'cn');paint();cc()}
  }else if(S.phase==='pause'){veil(`<h2>已暂停，仓位已平</h2><button class="go" id="go">继续</button>`,'solid');$('go').onclick=()=>{wake();S.phase='play';acc=0;screen()};return}
  else if(S.phase==='end'){
-  const t=S.st,r=S.bal/START-1,nb=S.bal>best;if(nb){best=S.bal;keep.set('biebao-best',best)}
+  const t=S.st,r=S.bal/START-1,i=+S.full,old=bests[i],nb=S.bal>old,out=S.bal<BUST;if(nb){bests[i]=S.bal;keep.set(i?'biebao-best-full':'biebao-best',S.bal)}
   const min=Math.round((Date.now()-since)/60000);
-  veil(`<h2>${S.bal<BUST?'归零了':`本局：${rank(S.bal)}`}${nb&&rounds>1&&r>0?'，新纪录':''}</h2><div><div id="fin" class="${r>=0?'up':'down'}">${sg(r)}${f0(Math.abs(r*100))}%</div><p class="fine">权益 ${f0(S.bal)}，最好成绩 ${f0(best)}</p></div><dl>${[['最大单笔','+'+f0(t.best)],['单笔收益率','+'+f0(t.bestR*100)+'%'],['最高连胜',t.streak],['盈利 / 开仓',t.wins+' / '+t.trades],['爆仓',t.liqs+' 次'],['手续费',f0(t.fees)]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><button class="go" id="go">再来一局</button>${rounds>=5?`<p class="fine">已经连玩 ${rounds} 局，${min} 分钟。</p>`:''}`,'solid')
+  veil(`<h2>${out?`${i?'全仓归零':'权益跌破 100 出局'}，撑了 ${dur(S.clock)}`:`${i?'全仓':'半仓'}本局：${rank(S.bal)}`}${nb&&old&&r>0?'，新纪录':''}</h2><div><div id="fin" class="${r>=0?'up':'down'}">${sg(r)}${f0(Math.abs(r*100))}%</div><p class="fine">权益 ${f0(S.bal)}${out&&t.peak>START?`，最高到过 ${f0(t.peak)}`:''}${bests[i]?`，${i?'全仓':'半仓'}最好成绩 ${f0(bests[i])}`:''}</p></div><dl>${[['最大单笔','+'+f0(t.best)],['单笔收益率','+'+f0(t.bestR*100)+'%'],['最高连胜',t.streak],['盈利 / 开仓',t.wins+' / '+t.trades],['爆仓',t.liqs+' 次'],['手续费',f0(t.fees)]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><button class="go" id="go">再来一局</button><button class="alt" id="sw">换${i?'半仓':'全仓'}玩一局</button>${rounds>=5?`<p class="fine">已经连玩 ${rounds} 局，${min} 分钟。</p>`:''}`,'solid');$('sw').onclick=()=>{setMode(!i);start()}
  }else return veil('');
  $('go').onclick=start;
 }
@@ -242,7 +254,7 @@ $('mute').onclick=()=>{setMute(!mute);SFX.open()};$('pause').onclick=pauseIt;
 
 // 操作：按住开仓，松手平仓
 let held=null,ring={x:0,y:0},want=0;
-function press(side,id,x,y){if(held!==null||S.phase!=='play')return;held=id;want=side;ring={x,y};if(!open(side)&&S.lock>0)note('强平清算中，稍等',900)}
+function press(side,id,x,y){if(held!==null||S.phase!=='play')return;held=id;want=side;ring={x,y};if(!open(side)&&S.lock>0&&S.bal>=BUST)note('强平清算中，稍等',900)}
 function release(){held=null;want=0;if(S.pos)close()}
 cv.addEventListener('pointerdown',e=>{if(e.button)return;const b=cv.getBoundingClientRect(),y=e.clientY-b.top;try{cv.setPointerCapture(e.pointerId)}catch{}press(y<b.height/2?1:-1,e.pointerId,e.clientX-b.left,y)});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===held){const b=cv.getBoundingClientRect();ring.x=e.clientX-b.left;ring.y=e.clientY-b.top}});
@@ -264,7 +276,7 @@ emit=(k,a,b,d)=>{
  if(k==='close'){
   if(a>0){SFX.win(b,S.streak);pop={t:0,d:b>=1?2.2:b>=.3?1.6:1.1,g:a,r:b,s:S.streak};fx.flash=Math.min(1,.25+b*.5);fx.fc=UP;spray(14+Math.min(120,b*80),view.cw/2,H/2,[UP,'#fff','#f1f3f4'],180+Math.min(420,b*260));if(b>=.5)fx.shake=.5}
   else{SFX.loss();pop={t:0,d:1,g:a,r:b,s:0}}}
- if(k==='liq'){SFX.liq();fx.liq=1.5;fx.liqAmt=a;fx.liqSide=b.side;fx.liqLev=b.lev;fx.shake=1;pop=null;held===null||(want=0)}
+ if(k==='liq'){SFX.liq();fx.liq=1.5;fx.liqAmt=a;fx.liqSide=b.side;fx.liqLev=b.lev;fx.liqBal=S.bal;fx.shake=1;pop=null;held===null||(want=0)}
  if(k==='near')note(`强平后只多走了 ${pc(a)}，价格就回到了你的开仓价`,3000);
  if(k==='sold')note(`平仓后又${d>0?'涨':'跌'}了 ${pc(a)}，少赚 ${f0(b)}`,2600);
  if(k==='warn')SFX.alert();
@@ -273,6 +285,7 @@ emit=(k,a,b,d)=>{
 };
 function hud(){
  const p=shown,ch=S.mkt.p/S.p0-1,e=$('px');e.textContent=f1(p);e.style.color=$('chg').style.color=col(ch);$('chg').textContent=sg(ch)+pc(Math.abs(ch));
+ const fl=S.phase==='menu'?full:S.full;$('mt').textContent=fl?'全仓':'半仓';$('mt').className=fl?'full':'';
  $('eq').textContent=f0(shownEq);const live=S.phase==='play'||S.phase==='pause';const t=live||S.phase==='end'?Math.max(0,S.t):SECS,u=Math.ceil(t);
  $('clock').textContent=t<10?t.toFixed(1):(u/60|0)+':'+String(u%60).padStart(2,'0');$('clock').className=fx.add>0?'add':live&&t<10?'low':'';
  $('warn').hidden=$('edge').hidden=!(S.phase==='play'&&S.mkt.spike);
@@ -349,7 +362,7 @@ function draw(dt){
  // 空仓时的操作区提示
  if(live&&!o&&fx.liq<=0){const a=S.lock>0?.3:1;for(const s of[1,-1]){const y=s>0?0:H/2,g=c.createLinearGradient(0,s>0?0:H,0,H/2);g.addColorStop(0,col(s)+'38');g.addColorStop(1,col(s)+'00');c.globalAlpha=a;c.fillStyle=g;c.fillRect(0,y,cw,H/2);if(!pop||s<0)tx((s>0?'▲ 按住做多':'▼ 按住做空'),pw/2,s>0?Math.max(84,ch*.2):ch*.86,24,col(s),'center',700,'#08090a');c.globalAlpha=1}}
  if(fx.add>0)fx.add-=dt;
- if(live&&S.goal<GOALS.length&&!(o&&ring.x>=190&&ring.y-(W<760?74:58)<56))tx(`破 ${f0(GOALS[S.goal])} 加时 ${EXT} 秒`,pw-8,24,14,'#c3c9cd','right',600,'#08090a');
+ if(live&&S.goal<S.goals.length&&!(o&&ring.x>=190&&ring.y-(W<760?74:58)<56))tx(`破 ${f0(S.goals[S.goal])} 加时 ${EXT} 秒`,pw-8,24,14,'#c3c9cd','right',600,'#08090a');
  // 大数字放在手指的另一半
  if(o){const r=roe(),z=Math.min(104,pw*.235)*(1+.16*fx.gear),y=o.side>0?ch*.74:Math.max(ch*.27,z*.86+102),cl=col(r),g=gain();fx.gear=Math.max(0,fx.gear-dt*3.5);
 ladder(o,pw,y-z*.86);
@@ -370,7 +383,7 @@ ladder(o,pw,y-z*.86);
  parts=parts.filter(q=>(q.l-=dt*.85)>0);for(const q of parts){q.vy+=760*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.globalAlpha=Math.min(1,q.l*2);box(q.x,q.y,q.s,q.s*1.7,q.c)}c.globalAlpha=1;
  c.restore();
  // 强制平仓
- if(fx.liq>0){fx.liq-=dt;const a=Math.min(1,fx.liq*3),t=1.5-fx.liq;c.globalAlpha=a*.82;box(0,0,W,H,'#2a0308');c.globalAlpha=a;const bh=Math.min(230,H*.4),y=H/2-bh/2;box(0,y,W,bh,'#ff4a5f');const jit=!calm&&t<.25?(Math.random()-.5)*26:0,z=Math.min(92,W*.19);tx('强制平仓',W/2+jit,H/2+z*.12,z,'#fff','center',700);tx(`−${f0(fx.liqAmt)} USDT`,W/2-jit,H/2+z*.12+38,28,'#fff','center',700);tx(`${fx.liqSide>0?'多单':'空单'} ${fx.liqLev}x，保证金亏光`,W/2,H/2-z*.88,17,'#fff','center',600);c.globalAlpha=1}
+ if(fx.liq>0){fx.liq-=dt;const a=Math.min(1,fx.liq*3),t=1.5-fx.liq;c.globalAlpha=a*.82;box(0,0,W,H,'#2a0308');c.globalAlpha=a;const bh=Math.min(230,H*.4),y=H/2-bh/2;box(0,y,W,bh,'#ff4a5f');const jit=!calm&&t<.25?(Math.random()-.5)*26:0,z=Math.min(92,W*.19);tx('强制平仓',W/2+jit,H/2+z*.12,z,'#fff','center',700);tx(`−${f0(fx.liqAmt)} USDT`,W/2-jit,H/2+z*.12+38,28,'#fff','center',700);tx(`${fx.liqSide>0?'多单':'空单'} ${fx.liqLev}x，${S.full?'全仓':'半仓'}保证金亏光`,W/2,H/2-z*.88,17,'#fff','center',600);tx(S.full?'权益归零':`权益还剩 ${f0(fx.liqBal)}${fx.liqBal<BUST?'，低于 100 出局':''}`,W/2,H/2+z*.12+67,18,'#fff','center',700);c.globalAlpha=1}
 }
 let last=0,acc=0,roll=0,rat=0,last10=11;
 function frame(now){
@@ -387,7 +400,7 @@ function frame(now){
 }
 const hot=window.claude?.hot;
 function boot(d){
- if(d&&d.S&&d.S.mkt&&d.S.st&&d.S.phase!=='menu'){S=d.S;if(S.pos)close();if(S.phase==='play')S.phase='pause'}else{newRun();S.phase='menu'}
+ if(d&&d.S&&d.S.mkt&&d.S.st&&d.S.goals&&d.S.phase!=='menu'){S=d.S;if(S.pos)close();if(S.phase==='play')S.phase='pause'}else{newRun();S.phase='menu'}
  resetFx();feed();setMuteUi();screen();ro.observe(cv);requestAnimationFrame(frame);
 }
 function setMuteUi(){$('wav').style.display=mute?'none':'';$('mx').style.display=mute?'':'none'}
